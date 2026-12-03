@@ -126,7 +126,16 @@ section{padding-block:clamp(80px,11vw,150px)}
 .ctr b{font-size:24px;font-weight:500;color:var(--ink);min-width:32px}
 .ctr i{width:min(140px,25vw);height:1px;background:var(--line);position:relative}
 .ctr s{position:absolute;left:0;top:-.5px;height:2px;background:var(--ink);width:0}
-@media(max-width:700px){.card{width:90vw}.card .pic{aspect-ratio:4/5}.feat-bot .more{display:none}}
+.hint-m{display:none}
+@media(max-width:700px){
+  .feat-pin{position:relative;height:auto;overflow:visible;padding:24px 0 8px}
+  .deck{display:flex;gap:12px;flex:none;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:18px 0 14px;padding:0 calc(var(--edge) + var(--inset));scroll-padding-inline:calc(var(--edge) + var(--inset));-webkit-overflow-scrolling:touch}
+  .deck::-webkit-scrollbar{display:none}
+  .card{position:relative;left:auto;top:auto;flex:0 0 86%;width:auto;transform:none!important;opacity:1!important;transition:none;scroll-snap-align:start}
+  .card .pic{aspect-ratio:7/5;box-shadow:none}
+  .card .meta{opacity:1!important}
+  .hint-d{display:none}.hint-m{display:inline}
+}
 
 /* projects (dark) */
 .dark{background:var(--dark);color:#fff;border-radius:var(--r)}
@@ -282,7 +291,7 @@ footer{background:var(--dark);color:#fff;border-radius:var(--r) var(--r) 0 0;mar
   <div class="feat-pin">
     <div class="wrap feat-top"><h2 class="h2">Favorite <em>works</em></h2><a href="#projects" class="more">More projects ↘</a></div>
     <div class="deck" id="deck"></div>
-    <div class="wrap feat-bot"><div class="ctr"><b id="fcur">01</b><i><s id="fbar"></s></i><span id="ftot">05</span></div><span class="more">Scroll to see projects ↓</span></div>
+    <div class="wrap feat-bot"><div class="ctr"><b id="fcur">01</b><i><s id="fbar"></s></i><span id="ftot">05</span></div><span class="more"><span class="hint-d">Scroll to see projects ↓</span><span class="hint-m">Swipe →</span></span></div>
   </div>
 </section>
 
@@ -392,8 +401,13 @@ deck.innerHTML=gallery.map(([f,t,k,c,w,bd],i)=>`<figure class="card" data-src="$
   :`<img src="${A+f}.jpg" alt="${t}" ${i>1?'loading="lazy"':''}>`}</div><figcaption class="meta"><div><h3>${t}</h3><p><span>${k}</span>${w?`<span>${w}</span>`:''}</p></div><span class="arr">↗</span></figcaption></figure>`).join('');
 const cards=[...deck.children],N=cards.length,feat=$('#work');
 $('#ftot').textContent=String(N).padStart(2,'0');
-feat.style.height=(N*80+40)+'vh';
-const place=()=>{const r=feat.getBoundingClientRect(),run=feat.offsetHeight-innerHeight;
+const mob=matchMedia('(max-width:700px)');
+const counter=p=>{const k=Math.round(p);$('#fcur').textContent=String(k+1).padStart(2,'0');$('#fbar').style.width=(p/(N-1)*100)+'%'};
+const swipe=()=>{if(!mob.matches)return;const step=cards[1].offsetLeft-cards[0].offsetLeft||1;counter(Math.min(N-1,Math.max(0,deck.scrollLeft/step)))};
+deck.addEventListener('scroll',swipe,{passive:true});
+const place=()=>{if(mob.matches){feat.style.height='';swipe();return}
+  feat.style.height=(N*80+40)+'vh';
+  const r=feat.getBoundingClientRect(),run=feat.offsetHeight-innerHeight;
   const p=Math.min(N-1,Math.max(0,-r.top/run*(N-1+.0001)*1.0));
   const W=innerWidth;
   cards.forEach((c,i)=>{const d=i-p,ad=Math.abs(d);
@@ -401,7 +415,7 @@ const place=()=>{const r=feat.getBoundingClientRect(),run=feat.offsetHeight-inne
     c.style.transform=`translate(-50%,-50%) translate(${x}px,${y}px) rotate(${rot}deg) scale(${sc})`;
     c.style.zIndex=100-Math.round(ad*10);c.style.opacity=ad>1.6?0:1;
     c.querySelector('.meta').style.opacity=Math.max(0,1-ad*2.5)});
-  const k=Math.round(p);$('#fcur').textContent=String(k+1).padStart(2,'0');$('#fbar').style.width=(p/(N-1)*100)+'%'};
+  counter(p)};
 addEventListener('scroll',place,{passive:true});addEventListener('resize',place);place();
 deck.addEventListener('click',e=>{if(e.target.closest('.vbtn'))return;const c=e.target.closest('.card');if(c)open(c.dataset.src)});
 
